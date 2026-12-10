@@ -1,0 +1,14 @@
+Row(
+  children: [
+                        SizedBox(height: 40),
+                        CircleAvatar(
+                          radius: 55,
+                          child: Icon(Icons.person, size: 96),
+                        ),
+                        const SizedBox(height: 20),
+                        Text(
+                          'Mohamed Bouzidi'/*${user!.firstName}!*/,
+                          style: TextStyle(fontSize: 22, color: Colors.white),
+                        ),
+                    ]
+                )
