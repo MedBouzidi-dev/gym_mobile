@@ -8,70 +8,59 @@ class Login extends StatefulWidget {
   const Login({super.key});
 
   @override
-  State<Login> createState() => _MyWidgetState();
+  State<Login> createState() => _LoginState();
 }
 
-class _MyWidgetState extends State<Login> {
-    final formkey= GlobalKey<FormState>();
-    final AuthService authService = AuthService();
+class _LoginState extends State<Login> {
+  final _formKey = GlobalKey<FormState>();
+  final _authService = AuthService();
+  final _user = User(email: '', password: '');
+  bool _loading = false;
 
-  User user=User(email: "", password: "");
+  Future<void> _connect() async {
+    _formKey.currentState?.save();
+    setState(() => _loading = true);
+    try {
+      final success = await _authService.login(_user);
+      if (!mounted) return;
+      if (success) {
+        Navigator.pushNamedAndRemoveUntil(context, '/dashboard', (_) => false);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Identifiants incorrects')));
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text("Login"),
-      ),
-      body: Form(
-        key: formkey,
-        child: Column(
-          children: [
-            EditText(txttype: TextInputType.emailAddress, txtLabel: "Email", ico: Icons.email, saved: (value) {
-              user.email = value ?? '';
-            }),
-            SizedBox(height: 20,),
-            EditText(txttype: TextInputType.visiblePassword, txtLabel: "Mot de passe", ico: Icons.lock, pass:true, saved: (value) {
-              user.password = value ?? '';
-            }),
-            SizedBox(height: 20,),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children:[Mybutton(txt: "connecter",fon:(){ connecter(); }),SizedBox(width: 20,),Mybutton(txt: "Anuler",fon:(){})],
-                  )
-          ],
+      backgroundColor: Colors.black,
+      appBar: AppBar(title: const Text('Login'), backgroundColor: Colors.grey[700]),
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Form(
+            key: _formKey,
+            child: Column(children: [
+              SizedBox(height: 180, child: Image.asset('assets/images/logo.png', errorBuilder: (_, __, ___) => const Icon(Icons.fitness_center, color: Colors.red, size: 100))),
+              EditText(txttype: TextInputType.emailAddress, txtLabel: 'Email', ico: Icons.email, saved: (value) => _user.email = value ?? ''),
+              const SizedBox(height: 20),
+              EditText(txttype: TextInputType.visiblePassword, txtLabel: 'Mot de passe', ico: Icons.lock, pass: true, saved: (value) => _user.password = value ?? ''),
+              const SizedBox(height: 20),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Mybutton(txt: _loading ? 'Connexion...' : 'Connecter', fon: _loading ? () {} : _connect),
+                const SizedBox(width: 20),
+                Mybutton(txt: 'S\'inscrire', fon: () => Navigator.pushReplacementNamed(context, '/inscription')),
+              ]),
+            ]),
+          ),
         ),
       ),
     );
   }
-Future<void> connecter() async {
-    formkey.currentState!.save();
-
-       try {
-    bool success = await authService.login(user);
-
-    if (!mounted) return;
-
-    if (success) {
-      print("Login réussi !");
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Connexion réussie")),
-      );
-      
-      Navigator.pushNamed(context, '/dashboard');
-
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Identifiants incorrects")),
-      );
-    }
-  } catch (e) {
-    print("Erreur : $e");
-
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text("Erreur de connexion : $e")),
-    );
-  }
-}
 }

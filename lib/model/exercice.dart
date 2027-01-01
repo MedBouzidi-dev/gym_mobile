@@ -1,9 +1,7 @@
-
 class Exercice {
   final String exerciseId;
   final String name;
   final String gifUrl;
-
   final List<String> bodyParts;
   final List<String> equipments;
   final List<String> targetMuscles;
@@ -22,29 +20,35 @@ class Exercice {
   });
 
   factory Exercice.fromMap(Map<String, dynamic> map) {
-    return Exercice(
-      exerciseId: map['exerciseId']?.toString() ?? '',
-      name: map['name']?.toString() ?? '',
-      gifUrl: map['gifUrl']?.toString() ?? '',
+    List<String> strings(dynamic value) {
+      if (value is! List) return const <String>[];
+      return value.map((item) {
+        if (item is String) return item;
+        if (item is Map) return (item['name'] ?? item['value'] ?? item.toString()).toString();
+        return item.toString();
+      }).toList();
+    }
 
-      bodyParts: List<String>.from(map['bodyParts'] ?? []),
-      equipments: List<String>.from(map['equipments'] ?? []),
-      targetMuscles: List<String>.from(map['targetMuscles'] ?? []),
-      secondaryMuscles: List<String>.from(map['secondaryMuscles'] ?? []),
-      instructions: List<String>.from(map['instructions'] ?? []),
+    return Exercice(
+      exerciseId: (map['exerciseId'] ?? map['id'] ?? map['_id'])?.toString() ?? '',
+      name: (map['name'] ?? map['title'])?.toString() ?? '',
+      gifUrl: (map['gifUrl'] ?? map['gif'] ?? map['image'])?.toString() ?? '',
+      bodyParts: strings(map['bodyParts'] ?? map['bodyPart'] ?? map['bodyPartsList']),
+      equipments: strings(map['equipments'] ?? map['equipment']),
+      targetMuscles: strings(map['targetMuscles'] ?? map['target']),
+      secondaryMuscles: strings(map['secondaryMuscles'] ?? map['secondary']),
+      instructions: strings(map['instructions'] ?? map['instructionsList']),
     );
   }
 
-  Map<String, dynamic> toMap() {
-    return {
-      'exerciseId': exerciseId,
-      'name': name,
-      'gifUrl': gifUrl,
-      'bodyParts': bodyParts,
-      'equipments': equipments,
-      'targetMuscles': targetMuscles,
-      'secondaryMuscles': secondaryMuscles,
-      'instructions': instructions,
-    };
-  }
+  Map<String, dynamic> toMap() => {
+        'exerciseId': exerciseId,
+        'name': name,
+        'gifUrl': gifUrl,
+        'bodyParts': bodyParts,
+        'equipments': equipments,
+        'targetMuscles': targetMuscles,
+        'secondaryMuscles': secondaryMuscles,
+        'instructions': instructions,
+      };
 }

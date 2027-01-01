@@ -1,57 +1,35 @@
-
-import 'dart:convert';
-import 'package:gym_mobile/model/UserConnected.dart';
-import 'package:http/http.dart' as http;
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:gym_mobile/features/auth/data/auth_repository.dart';
+import 'package:gym_mobile/features/auth/models/local_user.dart';
 import 'package:gym_mobile/model/User.dart';
 
 class AuthService {
-  static const String baseUrl = 'http://localhost:8080';
+  AuthService({AuthRepository? repository})
+      : _repository = repository ?? AuthRepository();
 
-  final storage = const FlutterSecureStorage();
+  final AuthRepository _repository;
 
   Future<bool> login(User user) async {
-    final url = Uri.parse('$baseUrl/api/auth/login');
-
-    final response = await http.post(
-      url,
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body: jsonEncode({
-        'email': user.email,
-        'password': user.password,
-      }),
-    );
-
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-
-      final String token = data['token'];
-
-      // Conversion JSON vers UserConnected
-      final UserConnected userc =
-          UserConnected.fromJson(data['user']);
-
-      // Stockage JWT
-      await storage.write(
-        key: 'jwt_token',
-        value: token,
-      );
-
-      // Stockage utilisateur
-      await storage.write(
-        key: 'connected_user',
-        value: jsonEncode(data['user']),
-      );
-
-      return true;
-    }
-
-    print('Erreur login: ${response.statusCode}');
-    print(response.body);
-
-    return false;
+    final loggedIn = await _repository.login(user.email, user.password);
+    return loggedIn != null;
   }
+
+  Future<LocalUser> register({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String password,
+  }) {
+    return _repository.register(
+      firstName: firstName,
+      lastName: lastName,
+      email: email,
+      password: password,
+    );
+  }
+
+  Future<LocalUser?> getLoggedInUser() => _repository.getLoggedInUser();
+
+  Future<LocalUser> updateProfile(LocalUser user) => _repository.updateProfile(user);
+
+  Future<void> logout() => _repository.logout();
 }

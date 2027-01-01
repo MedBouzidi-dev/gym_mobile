@@ -1,9 +1,7 @@
-
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:gym_mobile/model/UserConnected.dart';
+import 'package:gym_mobile/features/auth/models/local_user.dart';
+import 'package:gym_mobile/measurements/widgets/profile_measurements_card.dart';
+import 'package:gym_mobile/services/auth_service.dart';
 import 'package:gym_mobile/widget/Button_navig.dart';
 import 'package:gym_mobile/widget/card2.dart';
 import 'package:gym_mobile/widget/navBar.dart';
@@ -16,143 +14,225 @@ class Profil extends StatefulWidget {
 }
 
 class _ProfilState extends State<Profil> {
-
-  final storage = const FlutterSecureStorage();
-
-  UserConnected? user;
-  bool isLoading = true;
+  final _auth = AuthService();
+  LocalUser? _user;
+  bool _loading = true;
 
   @override
   void initState() {
     super.initState();
-    getUserConnected();
+    _load();
   }
 
-  Future<void> getUserConnected() async {
-    final userJson = await storage.read(key: 'connected_user');
-
-    if (userJson != null) {
-      final data = jsonDecode(userJson);
-
-      setState(() {
-        user = UserConnected.fromJson(data);
-      });
-    }
-
+  Future<void> _load() async {
+    final user = await _auth.getLoggedInUser();
+    if (!mounted) return;
     setState(() {
-      isLoading = false;
+      _user = user;
+      _loading = false;
     });
+  }
+
+  Future<void> _editProfile() async {
+    if (_user == null) return;
+    final first = TextEditingController(text: _user!.firstName);
+    final last = TextEditingController(text: _user!.lastName);
+    final email = TextEditingController(text: _user!.email);
+    final goal = TextEditingController(text: _user!.fitnessGoal);
+    final age = TextEditingController(text: _user!.age?.toString() ?? '');
+    final weight = TextEditingController(
+      text: _user!.weightKg?.toString() ?? '',
+    );
+    final height = TextEditingController(
+      text: _user!.heightCm?.toString() ?? '',
+    );
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: Colors.grey[900],
+        title: const Text(
+          'Edit profile',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _field(first, 'First name'),
+              _field(last, 'Last name'),
+              _field(email, 'Email'),
+              _field(age, 'Age', number: true),
+              _field(weight, 'Weight (kg)', number: true),
+              _field(height, 'Height (cm)', number: true),
+              _field(goal, 'Fitness goal'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (saved != true) return;
+
+    try {
+      final updated = await _auth.updateProfile(
+        LocalUser(
+          id: _user!.id,
+          firstName: first.text,
+          lastName: last.text,
+          email: email.text,
+          age: int.tryParse(age.text),
+          weightKg: double.tryParse(weight.text),
+          heightCm: double.tryParse(height.text),
+          fitnessGoal: goal.text,
+        ),
+      );
+      if (!mounted) return;
+      setState(() => _user = updated);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('$error')));
+    }
+  }
+
+  Widget _field(
+    TextEditingController controller,
+    String label, {
+    bool number = false,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: TextField(
+      controller: controller,
+      keyboardType: number ? TextInputType.number : TextInputType.text,
+      style: const TextStyle(color: Colors.white),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: const TextStyle(color: Colors.grey),
+        border: const OutlineInputBorder(),
+      ),
+    ),
+  );
+
+  Future<void> _logout() async {
+    await _auth.logout();
+    if (!mounted) return;
+    Navigator.pushNamedAndRemoveUntil(context, '/login', (_) => false);
   }
 
   @override
   Widget build(BuildContext context) {
+    final user = _user;
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
-        title:  Padding(
-          padding: const EdgeInsets.only(top: 10.0, left: 10.0),
-          child: Text('Profile',style: TextStyle(fontSize: 32, color: Colors.white,fontWeight: FontWeight.bold),),
+        title: const Padding(
+          padding: EdgeInsets.only(top: 10, left: 10),
+          child: Text(
+            'Profile',
+            style: TextStyle(
+              fontSize: 32,
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
         ),
         backgroundColor: Colors.black,
         automaticallyImplyLeading: false,
       ),
-      bottomNavigationBar: navbar(
-        currentIndex: 4,
-        onTap: (index) {},
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: Center(
-          child: /*isLoading
-              ? const CircularProgressIndicator()
-              : user == null
-                  ? const Text('No connected user')
-                  : */ListView(
-                      padding: EdgeInsets.all(16),
-        
-                      children: [
-                        Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                        SizedBox(height: 40),
-                        CircleAvatar(
-                          radius: 55,
-                          child: Icon(Icons.person, size: 96),
-                        ),
-                        const SizedBox(height: 20),
-                        Text(
-                          'Mohamed Bouzidi'/*${user!.firstName}!*/,
-                          style: TextStyle(fontSize: 22, color: Colors.white),
-                        ),
-                        SizedBox(height: 10),
-                        Text('med@gmail.com'/*${user!.email}*/,style: TextStyle(fontSize: 18, color: Colors.white)),
-                    ]
+      bottomNavigationBar: navbar(currentIndex: 4, onTap: (_) {}),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator(color: Colors.red))
+          : user == null
+          ? const Center(
+              child: Text(
+                'No connected user',
+                style: TextStyle(color: Colors.white),
+              ),
+            )
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                const SizedBox(height: 20),
+                const CircleAvatar(
+                  radius: 55,
+                  backgroundColor: Colors.grey,
+                  child: Icon(Icons.person, size: 96, color: Colors.black),
                 ),
-                  
-                        SizedBox(height: 20),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children:[
-                            
-                            Card2(txt1:"28",txt2:"Age"),
-                            SizedBox(width: 15),
-                            Card2(txt1:"75 Kg",txt2:"Weight"),
-                            SizedBox(width: 15),
-                            Card2(txt1:"185 cm",txt2:"Height"),
-                            
-                          ],
-                        ),
-                        SizedBox(height: 20),
-                          Container(
-                            padding:EdgeInsets.only(left:15),
-                          decoration:BoxDecoration(
-                            color:Colors.grey[850],
-                            borderRadius: BorderRadius.circular(10),
-                            
-                          ),
-                          height: 98,
-                          width: 320,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children:[
-                              Text("FITNESS GOAL ",style: TextStyle(color: Colors.grey,fontSize: 16),),
-                              SizedBox(width: 15,),
-                              Text("Build muscle & get stronger",style: TextStyle(color: Colors.red,fontSize: 20),)
-                            ]
-                          )
-                        ),
-                        SizedBox(height:10),
-                        Button_navig(
-                          icon: Icons.edit,
-                          txt: "Edit Profile",
-                          fon: () {},
-                        ),
-                        SizedBox(height:10),
-                        Button_navig(
-                          icon: Icons.settings,
-                          txt: "Settings",
-                          fon: () {},
-                        ),
-                        SizedBox(height:10),
-                        Button_navig(
-                          icon: Icons.notifications,
-                          txt: "Notifications",
-                          fon: () {},
-                        ),
-                        SizedBox(height:20),
-                        Button_navig(
-                          icon: Icons.logout,
-                          txt: "Logout",
-                          fon: () {},
-                        ),
-                        
-                      ],
+                const SizedBox(height: 20),
+                Text(
+                  user.fullName,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 22, color: Colors.white),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  user.email,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 18, color: Colors.white),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Card2(txt1: user.age?.toString() ?? '-', txt2: 'Age'),
+                    const SizedBox(width: 15),
+                    Card2(
+                      txt1: user.weightKg == null ? '-' : '${user.weightKg} Kg',
+                      txt2: 'Weight',
                     ),
-        ),
-      ),
+                    const SizedBox(width: 15),
+                    Card2(
+                      txt1: user.heightCm == null ? '-' : '${user.heightCm} cm',
+                      txt2: 'Height',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Container(
+                  padding: const EdgeInsets.all(15),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[850],
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'FITNESS GOAL',
+                        style: TextStyle(color: Colors.grey, fontSize: 16),
+                      ),
+                      Text(
+                        user.fitnessGoal.isEmpty
+                            ? 'Build muscle & get stronger'
+                            : user.fitnessGoal,
+                        style: const TextStyle(color: Colors.red, fontSize: 20),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const ProfileMeasurementsCard(),
+                const SizedBox(height: 10),
+                Button_navig(
+                  icon: Icons.edit,
+                  txt: 'Edit Profile',
+                  fon: _editProfile,
+                ),
+                const SizedBox(height: 20),
+                Button_navig(icon: Icons.logout, txt: 'Logout', fon: _logout),
+              ],
+            ),
     );
   }
 }

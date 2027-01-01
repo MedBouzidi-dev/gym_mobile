@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 class Button_navig extends StatelessWidget {
-  String txt;
-  IconData icon;
-  void Function() fon;
-   Button_navig({
+  final String txt;
+  final IconData icon;
+  final void Function() fon;
+
+  const Button_navig({
     super.key,
     required this.icon,
     required this.txt,
@@ -17,24 +18,26 @@ class Button_navig extends StatelessWidget {
       height: 70,
       width: 320,
       child: ElevatedButton(
-        child: Row(
-          children: [
-            Icon(icon, color: Colors.white),
-            SizedBox(width: 10),
-            Text(txt, style: TextStyle(color: Colors.white, fontSize: 20),),
-            Spacer(),
-            Icon(Icons.chevron_right, color: Colors.white),
-          ],
-        ),
-         style: ElevatedButton.styleFrom(
+        style: ElevatedButton.styleFrom(
           backgroundColor: Colors.grey[850],
           iconSize: 20,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
-
           ),
         ),
-        onPressed:fon,
+        onPressed: fon,
+        child: Row(
+          children: [
+            Icon(icon, color: Colors.white),
+            const SizedBox(width: 10),
+            Text(
+              txt,
+              style: const TextStyle(color: Colors.white, fontSize: 20),
+            ),
+            const Spacer(),
+            const Icon(Icons.chevron_right, color: Colors.white),
+          ],
+        ),
       ),
     );
   }
